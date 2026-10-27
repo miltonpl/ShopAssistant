@@ -8,15 +8,22 @@
 import ComposableArchitecture
 import Foundation
 
+struct Message: Equatable, Identifiable {
+    let id: UUID = UUID()
+    var userQuery: String
+    var assistantResponse: String = ""
+    var products: [Product] = []
+    var isStreaming: Bool = true
+}
+
 @Reducer
 struct ChatAgentFeature {
     @ObservableState
     struct State: Equatable {
         var currentInput = ""
-        var coversationText = ""
-        var discoveredProducts: [Product] = []
         var pendingProducts: [Product] = [] // 1. Silent buffer for products arriving during a run
         var isStreaming = false
+        var messages: IdentifiedArrayOf<Message> = []
     }
     
     enum Action {
@@ -53,13 +60,16 @@ struct ChatAgentFeature {
                 guard !state.currentInput.isEmpty else {
                     return .none
                 }
+
                 let prompt = state.currentInput
                 state.currentInput = ""
                 state.isStreaming = true
-                state.coversationText = "\nUser: \(prompt)\n Sparky: "
-
                 // Clear out pending products from the previous turn so we only show new ones
                 state.pendingProducts.removeAll()
+
+                //Create a ew chat message entry for this turn
+                let newMessage = Message(userQuery: prompt)
+                state.messages.append(newMessage)
 
                 // 2. Consume the shot-live LLM token stream within a .run loop
                 let excutableRequest = shoppingAgent.processRequest
@@ -76,19 +86,32 @@ struct ChatAgentFeature {
                     }
                 }
             case let .textTokenReceived(token):
-                state.coversationText = token
+                // Append income tokens to the *latest* active message response
+                if let lastId = state.messages.ids.last {
+                    state.messages[id: lastId]?.assistantResponse = token
+                }
                 return .none
             case .streamFinished(.success):
                 state.isStreaming = false
 
                 // 4. 🔥 FLUSH THE BUFFER: Release all products collected during this turn to the UI!
-                state.discoveredProducts = state.pendingProducts
+                if let lastId = state.messages.ids.last {
+                    var message = state.messages[id: lastId]
+                    message?.products = state.pendingProducts
+                    message?.isStreaming = false
+                    state.messages[id: lastId] = message
+                }
                 state.pendingProducts.removeAll()
                 return .none
             case let .streamFinished(.failure(error)):
                 state.isStreaming = false
+                if let lastId = state.messages.ids.last {
+                    var message = state.messages[id: lastId]
+                    message?.assistantResponse = "\n[Error: \(error.localizedDescription)]"
+                    message?.isStreaming = false
+                    state.messages[id: lastId] = message
+                }
                 state.pendingProducts.removeAll()
-                state.coversationText = "\n[Error: \(error.localizedDescription)]"
                 return .none
             }
         }

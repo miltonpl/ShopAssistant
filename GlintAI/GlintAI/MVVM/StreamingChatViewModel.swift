@@ -15,6 +15,7 @@ struct ChatMessage: Identifiable, Equatable {
     var items: [Product] = []
 }
 
+
 @MainActor
 class StreamingChatViewModel: ObservableObject {
     @Published var messages: [ChatMessage] = []

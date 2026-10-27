@@ -12,6 +12,7 @@ final class StreamingShoppingAgent: Sendable, ShoppingAgentServices {
     private let searchTool: StoreCatalogTool
     private var priceTool: PriceCheckTool
     let catalogStream: AsyncStream<[Product]>
+    let maximumResponseTokens = 100 // Limit token to at most 100 sequential tool invocations
 
     init() {
         self.searchTool = StoreCatalogTool()
@@ -38,7 +39,7 @@ final class StreamingShoppingAgent: Sendable, ShoppingAgentServices {
                         continuation.finish()
                         return
                     }
-                    
+
                     // Step 2: Feed Output directly into Tool B Input
                     let priceArgs = PriceCheckArgs(itemIDs: itemsIDs)
                     let rawProductJSON = try await priceTool.call(arguments: priceArgs)
@@ -46,13 +47,18 @@ final class StreamingShoppingAgent: Sendable, ShoppingAgentServices {
                     // Step 3: Construct prompt with pipeline context
                     let promptWithContext = """
                         User Request: \(pront)
-                            
-                        Context Data (Retrieved from Catalog & Pricing):
+                        Context Data (Retrieved from Catalog):
                         \(rawProductJSON)
 
-                    Construct responses short and conversational with item details.
+                    Describe the all available items name in the store.
                     """
-                    let modelStream = session.streamResponse(to: promptWithContext)
+                    var options = GenerationOptions()
+                    options.maximumResponseTokens = maximumResponseTokens
+
+                    let modelStream = session.streamResponse(
+                        to: promptWithContext,
+                        options: options
+                    )
 
                     for try await fragment in modelStream {
                         continuation.yield(fragment.content)
