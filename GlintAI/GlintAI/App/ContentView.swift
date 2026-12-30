@@ -9,14 +9,11 @@ import ComposableArchitecture
 import SwiftUI
 
 struct ContentView: View {
-    // Create a single s
-    @State private var store =  Store(
+    // One store for the app, so the TCA chat history survives navigation
+    @State private var store = Store(
         initialState: ChatAgentFeature.State(),
         reducer: {
             ChatAgentFeature()
-        },
-        withDependencies: {
-            $0.shoppingAgent = ShoppingAgentClient.liveValue
         }
     )
 
