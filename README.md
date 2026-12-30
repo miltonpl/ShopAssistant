@@ -1,51 +1,75 @@
 # ShopAssistant
-Demo of Instore A
-![Demo of my project](demos/glint_demo.gif)
 
+**GlintAI** is an iOS demo of an in-store shopping assistant, **Sparky**, built on Apple's on-device [FoundationModels](https://developer.apple.com/documentation/foundationmodels) framework. It shows multi-step tool chaining, and builds the same chat screen twice to compare TCA with MVVM.
 
-Show how to implement multi-step agentic tool chaining using Swift FoundationModels.
-In Apple's FoundationModels framework, multi-step agentic workflows can be implemented using two main patterns:
+![Demo of GlintAI](demos/glint_demo.gif)
 
-1. Automatic Tool Loop (Implicit Chaining): The LanguageModelSession inspects available tools, invokes them when requested by the model, appends the output back into the message turn history, and continues reasoning until it produces a final response.
+## Requirements
 
-2. Explicit Sequential Chaining (Pipeline Pattern): Directly routing the strongly typed output (Output) of one Tool into the input (Arguments) of another inside a structured workflow.
+- Xcode 26 or later
+- iOS 26.5 or later
+- A device or simulator where Apple Intelligence is enabled and its model is downloaded
+- Swift 5 language mode, with `MainActor` default actor isolation
 
-We will be implmenting the explicit sequestion chaining
+## Run it
+
+1. Open `GlintAI/GlintAI.xcodeproj`. Xcode resolves the [Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture) package.
+2. Select the `GlintAI` scheme and a destination, then run.
+3. Choose **TCA chat** or **MVVM chat**, and try "tacos for dinner" or "dinosaur party".
+
+The TCA chat preview uses a mock agent, so it needs no model.
+
+## Project layout
+
 ```
-struct ShoppingAgent {
-    let searchTool = StoreCatalogTool()
-    let priceTool: PriceCheckTool
-
-    private let session = LanguageModelSession(
-        model: .default,
-        instructions: "You are Sparky, an AI shopping helper. Keep responses short and conversational."
-    )
-
-    func executeWorkFlow(query: String) async throws -> sending LanguageModelSession.ResponseStream<String> {
-        // Step 1: Execute Tool A
-        let searchArgs = StoreSearchArguments(searchQuery: query)
-        let itemsIDs = try await searchTool.call(arguments: searchArgs)
-
-        guard !itemsIDs.isEmpty else {
-            return session.streamResponse(
-                to: "Inform the user clearly that no items were found matching '\(query)' in the store catalog."
-            )
-        }
-
-        // Step 2: Feed Output directly into Tool B Input
-        let priceArgs = PriceCheckArgs(itemIDs: itemsIDs)
-        let rawProductJSON = try await priceTool.call(arguments: priceArgs)
-
-        // Step 3: Construct prompt with pipeline context
-        let promptWithContext = """
-            User Request: \(query)
-                
-            Context Data (Retrieved from Catalog & Pricing):
-            \(rawProductJSON)
-
-        Construct responses short and conversational with item details.
-        """
-        return session.streamResponse(to: promptWithContext)
-    }
-}
+GlintAI/GlintAI/
+  App/        App entry point and root view
+  Models/     Product, ChatMessage, AgentEvent
+  Catalog/    Mock store catalog and search
+  Agents/     ShoppingAgentServices protocol and its two implementations
+  Tools/      FoundationModels tools: catalog search and price check
+  Features/
+    Welcome/  Entry screen
+    ChatTCA/  Chat screen with the Composable Architecture
+    ChatMVVM/ Chat screen with a view model
+  SharedUI/   Chat bubble, product card, typing indicator
 ```
+
+## How a request flows
+
+```
+View → reducer (TCA) or view model (MVVM) → agent → tools → catalog
+```
+
+An agent returns one stream per request. Each `AgentEvent` is either `.text`, the full response so far, or `.products`, the items the tools found. Product cards appear when the response finishes.
+
+## Tool chaining
+
+| Agent | Pattern | Who decides the order |
+|---|---|---|
+| [`AutonomousShoppingAgent`](GlintAI/GlintAI/Agents/AutonomousShoppingAgent.swift) | Automatic tool loop | The model calls tools as it needs them |
+| [`StreamingShoppingAgent`](GlintAI/GlintAI/Agents/StreamingShoppingAgent.swift) | Explicit sequential chaining | The code: search, then price check, then the model writes the reply |
+
+The tools are [`StoreCatalogTool`](GlintAI/GlintAI/Tools/StoreCatalogTool.swift), which returns matching item IDs, and [`PriceCheckTool`](GlintAI/GlintAI/Tools/PriceCheckTool.swift), which returns their details.
+
+## TCA and MVVM
+
+Both screens share the models, agents and message views, so the difference is in state management.
+
+| | TCA | MVVM |
+|---|---|---|
+| State | `ChatAgentFeature.State` | `@Published` properties on `StreamingChatViewModel` |
+| Changes | Actions handled by a reducer | Methods on the view model |
+| Agent injection | `ShoppingAgentClient` dependency | Created by the view model |
+| Chat history | Kept while the app runs | Reset when you leave the screen |
+| Agent choice | Explicit chaining only | Toolbar toggle for both agents |
+
+## Limits
+
+- The catalog is a small in-memory mock, and search is simple word matching.
+- **Add to Cart** does nothing.
+- There is no test target.
+
+## License
+
+Proprietary, built to demonstrate on-device machine learning workflows with Apple's frameworks.

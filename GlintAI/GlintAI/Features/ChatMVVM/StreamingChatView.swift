@@ -20,14 +20,14 @@ struct StreamingChatView: View {
                                 .id(message.id) // Crucial anchor for auto-scroll tracking
                         }
                         
-                        if viewModel.isTyping {
+                        if viewModel.isWaitingForReply {
                             TypingIndicatorView()
                         }
                     }
                     .padding()
                 }
                 // RECRUITER FLEX: Auto-scrolling on character changes rather than just message count
-                .onChange(of: viewModel.messages.last?.text, {
+                .onChange(of: viewModel.messages.last, {
                     if let lastMessage = viewModel.messages.last {
                         // Keeps the latest text tokens pinned to the bottom of the screen flawlessly
                         proxy.scrollTo(lastMessage.id, anchor: .bottom)
@@ -47,11 +47,12 @@ struct StreamingChatView: View {
                         .font(.system(size: 28))
                         .foregroundColor(.blue)
                 }
-                .disabled(viewModel.isTyping)
+                .disabled(viewModel.isResponding)
             }
             .padding()
             .background(.thinMaterial)
         }
+        .onDisappear { viewModel.cancel() }
         .navigationTitle("⚡ Live AI Stream")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -79,23 +80,3 @@ struct StreamingChatView: View {
         }
     }
 }
-
-// Simple pulsing loading state before tokens arrive
-struct TypingIndicatorView: View {
-    @State private var isAnimating = false
-    
-    var body: some View {
-        HStack(spacing: 4) {
-            ForEach(0..<3) { index in
-                Circle()
-                    .fill(Color.gray.opacity(0.6))
-                    .frame(width: 8, height: 8)
-                    .scaleEffect(isAnimating ? 1.0 : 0.5)
-                    .animation(.easeInOut(duration: 0.6).repeatForever().delay(Double(index) * 0.2), value: isAnimating)
-            }
-        }
-        .padding(.horizontal)
-        .onAppear { isAnimating = true }
-    }
-}
-

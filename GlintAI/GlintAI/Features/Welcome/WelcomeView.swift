@@ -7,9 +7,8 @@
 import SwiftUI
 
 enum DestinedScreen {
-    case chat
-    case setting
-    case notification
+    case tcaChat
+    case mvvmChat
 }
 
 struct WelcomeView: View {
@@ -29,8 +28,8 @@ struct WelcomeView: View {
                 VStack {
                     WelcomeMiddleView()
                     Spacer()
-                    WelcomeBottomView {
-                        navigationPath.append(.chat)
+                    WelcomeBottomView { screen in
+                        navigationPath.append(screen)
                     }
                 }
                 .padding(.bottom, 20)
@@ -38,12 +37,9 @@ struct WelcomeView: View {
             .padding(.horizontal, 30)
             .navigationDestination(for: DestinedScreen.self) { screen in
                 switch screen {
-                case .chat:
-                    // StreamingChatView()
+                case .tcaChat:
                     ChatAgentView()
-                case .setting:
-                    StreamingChatView()
-                case .notification:
+                case .mvvmChat:
                     StreamingChatView()
                 }
             }
@@ -73,17 +69,13 @@ struct WelcomeMiddleView: View {
 }
 
 struct WelcomeBottomView: View {
-    var onAction: () -> Void
+    var onSelect: (DestinedScreen) -> Void
 
     var body: some View {
-        Button {
-            dump("Hit top")
-            onAction()
-        } label: {
-            Image(systemName: "ellipsis.message")
-                .resizable()
-                .scaledToFit()
-                .frame(minWidth: 20, maxWidth: 45, minHeight: 20, maxHeight: 45)
+        HStack(spacing: 16) {
+            Button("TCA chat", systemImage: "ellipsis.message") { onSelect(.tcaChat) }
+            Button("MVVM chat", systemImage: "ellipsis.message") { onSelect(.mvvmChat) }
         }
+        .buttonStyle(.borderedProminent)
     }
 }
