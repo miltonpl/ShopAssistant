@@ -37,34 +37,3 @@ struct StoreCatalogTool: Tool {
         return matches.map { $0.id }
     }
 }
-
-// Tool 2: Check live pricing & discount for specific item IDs
-@Generable
-struct PriceCheckArgs: Equatable {
-    @Guide(description: "List of SKU IDs to check price for.")
-    var itemIDs: [String]
-}
-
-struct PriceCheckTool: Tool {
-    typealias Arguments = PriceCheckArgs
-    typealias Output = String
-    
-    var name = "check_price"
-    var description = "Retrieves item details like name, price, and current discount for the given item IDs."
-    var parameters: GenerationSchema { PriceCheckArgs.generationSchema }
-
-    // Direct, thread-safe pipeline to push products back to agents's stream
-    let catalogContinuation: AsyncStream<[Product]>.Continuation
-
-    func call(arguments: PriceCheckArgs) async throws -> String {
-        let items = await MockStoreCatalog.priceLookUp(itemIDs: arguments.itemIDs)
-
-        catalogContinuation.yield(items)
-
-        let json = JSONEncoder()
-        guard let data = try? json.encode(items), let jsonData = String(data: data, encoding: .utf8) else {
-            return "[]"
-        }
-        return jsonData
-    }
-}
