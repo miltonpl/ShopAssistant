@@ -8,8 +8,9 @@
 import SwiftUI
 
 struct StreamingChatView: View {
-    @StateObject private var viewModel = StreamingChatViewModel()
-    
+    @State private var viewModel = StreamingChatViewModel()
+    @FocusState private var isFocus: Bool
+
     var body: some View {
         VStack {
             ScrollViewReader { proxy in
@@ -26,6 +27,11 @@ struct StreamingChatView: View {
                     }
                     .padding()
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: {
+                    isFocus = false
+                })
                 // RECRUITER FLEX: Auto-scrolling on character changes rather than just message count
                 .onChange(of: viewModel.messages.last, {
                     if let lastMessage = viewModel.messages.last {
@@ -38,10 +44,12 @@ struct StreamingChatView: View {
             // Input panel
             HStack {
                 TextField("What are we planning today?", text: $viewModel.currentInput)
+                    .focused($isFocus)
                     .textFieldStyle(.roundedBorder)
                     .padding(.horizontal, 4)
                 Button {
                     viewModel.handleSend()
+                    isFocus = false
                 } label: {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 28))

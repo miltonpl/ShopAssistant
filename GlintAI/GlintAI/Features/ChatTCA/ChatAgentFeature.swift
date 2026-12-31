@@ -15,6 +15,11 @@ struct ChatAgentFeature {
         var currentInput = ""
         var isStreaming = false
         var messages: IdentifiedArrayOf<ChatMessage> = []
+        /// A request is in progress.
+
+        /// A request is in progress and no text has arrived yet.
+        var isWaitingForReply: Bool { isStreaming && messages.last?.response.isEmpty == true }
+
     }
 
     enum Action {

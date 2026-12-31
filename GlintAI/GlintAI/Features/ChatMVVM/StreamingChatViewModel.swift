@@ -4,14 +4,15 @@
 //
 //  Created by Milton Palaguachi on 9/29/26.
 //
-import Combine
+
 import SwiftUI
 
 @MainActor
-class StreamingChatViewModel: ObservableObject {
-    @Published var messages: [ChatMessage] = []
-    @Published var currentInput: String = ""
-    @Published var autonomousAgent: Bool = false {
+@Observable
+final class StreamingChatViewModel {
+    var messages: [ChatMessage] = []
+    var currentInput: String = ""
+    var autonomousAgent: Bool = false {
         didSet {
             if autonomousAgent != oldValue {
                 updateAgent()
@@ -19,7 +20,9 @@ class StreamingChatViewModel: ObservableObject {
         }
     }
 
+    @ObservationIgnored
     private var agent: ShoppingAgentServices = StreamingShoppingAgent()
+    @ObservationIgnored
     private var activeTask: Task<Void, Never>?
 
     /// A request is in progress.
