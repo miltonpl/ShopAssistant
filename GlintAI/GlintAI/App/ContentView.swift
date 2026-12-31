@@ -17,8 +17,11 @@ struct ContentView: View {
         }
     )
 
+    // One cart API for the app, so the cart survives navigation
+    @State private var cartAPI: any CartAPI = CartAPIImpl()
+
     var body: some View {
-        WelcomeView()
+        WelcomeView(cartAPI: cartAPI)
             .environment(store)
     }
 }

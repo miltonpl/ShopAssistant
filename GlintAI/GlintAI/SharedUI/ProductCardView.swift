@@ -3,6 +3,7 @@ import SwiftUI
 // 📦 Reusable Product Card Component
 struct ProductCardView: View {
     let product: Product
+    var onAddToCart: ((Product) -> Void)? = nil
     
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -34,7 +35,7 @@ struct ProductCardView: View {
             }
             
             Button(action: {
-                // Handle Add to Cart logic
+                onAddToCart?(product)
             }) {
                 Text("Add to Cart")
                     .font(.caption)

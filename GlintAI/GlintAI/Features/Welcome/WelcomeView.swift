@@ -12,6 +12,7 @@ enum DestinedScreen {
 }
 
 struct WelcomeView: View {
+    let cartAPI: any CartAPI
     @State private var navigationPath = [DestinedScreen]()
 
 
@@ -40,7 +41,7 @@ struct WelcomeView: View {
                 case .tcaChat:
                     ChatAgentView()
                 case .mvvmChat:
-                    StreamingChatView()
+                    StreamingChatView(cartAPI: cartAPI)
                 }
             }
         }

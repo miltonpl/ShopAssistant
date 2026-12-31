@@ -20,6 +20,12 @@ final class StreamingChatViewModel {
         }
     }
 
+    /// The cart as the API last returned it.
+    private(set) var cart: Cart?
+    var cartErrorMessage: String?
+
+    @ObservationIgnored
+    private let cartAPI: any CartAPI
     @ObservationIgnored
     private var agent: ShoppingAgentServices = StreamingShoppingAgent()
     @ObservationIgnored
@@ -30,6 +36,37 @@ final class StreamingChatViewModel {
 
     /// A request is in progress and no text has arrived yet.
     var isWaitingForReply: Bool { isResponding && messages.last?.response.isEmpty == true }
+
+    init(cartAPI: any CartAPI) {
+        self.cartAPI = cartAPI
+    }
+
+    var cartItemCount: Int { cart?.itemCount ?? 0 }
+
+    func loadCart() async {
+        do {
+            cart = try await cartAPI.getCart()
+        } catch {
+            cartErrorMessage = "Couldn't load your cart."
+        }
+    }
+
+    func addToCart(_ product: Product) async {
+        do {
+            cart = try await cartAPI.add(product)
+        } catch {
+            cartErrorMessage = "Couldn't add \(product.name) to your cart."
+        }
+    }
+
+    func deleteCart() async {
+        do {
+            try await cartAPI.deleteCart()
+            cart = nil
+        } catch {
+            cartErrorMessage = "Couldn't delete your cart."
+        }
+    }
 
     func handleSend() {
         let prompt = currentInput.trimmingCharacters(in: .whitespacesAndNewlines)

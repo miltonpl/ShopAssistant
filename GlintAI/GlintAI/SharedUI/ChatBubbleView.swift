@@ -10,6 +10,7 @@ import SwiftUI
 /// One chat turn: the query, the reply and, once the reply is done, the products.
 struct ChatBubbleView: View {
     let message: ChatMessage
+    var onAddToCart: ((Product) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: 8) {
@@ -31,7 +32,7 @@ struct ChatBubbleView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(message.products) { product in
-                                ProductCardView(product: product)
+                                ProductCardView(product: product, onAddToCart: onAddToCart)
                             }
                         }
                         .padding(.vertical, 4)
